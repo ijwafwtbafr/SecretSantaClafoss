@@ -1,0 +1,49 @@
+name: secret_santa_clafoss
+description: Babbo Natale Segreto su rete locale, senza server centrale.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+
+  flutter:
+    sdk: flutter
+  provider: ^6.1.2
+  shared_preferences: ^2.3.2
+  shelf: ^1.4.2
+  shelf_router: ^1.1.4
+  shelf_web_socket: ^3.0.0
+  web_socket_channel: ^3.0.1
+  qr_flutter: ^4.1.0
+  flutter_zxing: ^3.1.0
+  pdf: ^3.11.1
+  path_provider: ^2.1.4
+  share_plus: ^13.3.1
+  crypto: ^3.0.5
+  pointycastle: ^3.9.1
+  path: ^1.9.0
+  uuid: ^4.5.1
+  http: ^1.2.2
+  permission_handler: ^11.3.1
+  network_info_plus: ^8.2.2
+  image: ^4.2.0
+  intl: ^0.20.3
+  file_picker: ^13.4.0
+
+  material_ui: any
+  url_launcher: ^6.3.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/web/
+
+dependency_overrides:
+  win32: ^6.4.0

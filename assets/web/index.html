@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Secret Santa claFoss</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="snowfall" aria-hidden="true"></div>
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
+<div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<div id="app">
+    <header><h1>Secret Santa claFoss</h1></header>
+    <main id="main">
+        <section id="registrazione" class="card">
+            <h2>Registrati alla stanza</h2>
+            <input id="username" placeholder="Il tuo username" autocomplete="off">
+            <textarea id="lista" placeholder="La tua lista dei desideri (i link http/https diventano cliccabili)"></textarea>
+            <button id="btn-fatto">Fatto</button>
+            <p id="errore" class="err"></p>
+        </section>
+        <section id="attesa" class="card hidden">
+            <h2>Sala d'attesa</h2>
+            <ul id="partecipanti"></ul>
+            <p>In attesa che l'host avvii il sorteggio…</p>
+        </section>
+        <section id="risultato" class="card hidden">
+            <h2>Sei il Babbo Natale segreto di:</h2>
+            <h3 id="dest"></h3>
+            <div id="wishlist" class="scroll-area"></div>
+            <div class="actions">
+                <button id="btn-png">Salva PNG</button>
+                <button id="btn-pdf">Salva PDF</button>
+                <button id="btn-esci" class="danger">Esci</button>
+            </div>
+        </section>
+    </main>
+</div>
+<script src="jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+<script>
+    /* NEVE - solo estetica, non tocca app.js */
+    (function(){
+      const box = document.getElementById('snowfall');
+      function flake(){
+        const f = document.createElement('span');
+        const size = 3 + Math.random()*6;
+        f.className='flake';
+        f.style.left = Math.random()*100 + 'vw';
+        f.style.width = size+'px'; f.style.height = size+'px';
+        f.style.opacity = (0.4 + Math.random()*0.6).toFixed(2);
+        f.style.animationDuration = (6 + Math.random()*7) + 's';
+        f.style.animationDelay = (Math.random()*2) + 's';
+        box.appendChild(f);
+        setTimeout(()=>f.remove(), 14000);
+      }
+      setInterval(flake, 280);
+      for(let i=0;i<18;i++) flake();
+    })();
+</script>
+<script>
+    /* CORIANDOLI - parte IN CONTEMPORANEA con #risultato */
+    (function(){
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let W, H, particles = [], running = false;
+
+      function resize(){
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const COLORS = ['#ff3b4e','#ffd166','#3ddc84','#7dd3ff','#ff8ad8','#f9c86b','#ffffff','#ff9a3d'];
+
+      function launchConfetti(){
+        // PARTENZA: centro in alto
+        const originX = W / 2;
+        const originY = 90;
+        const count = 180;
+
+        for(let i=0;i<count;i++){
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 4 + Math.random() * 9;
+          particles.push({
+            x: originX + (Math.random()-0.5)*30,
+            y: originY + (Math.random()-0.5)*20,
+            w: 6 + Math.random()*7,
+            h: 4 + Math.random()*6,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 4,
+            rot: Math.random()*Math.PI,
+            vr: (Math.random()-0.5)*0.3,
+            color: COLORS[Math.floor(Math.random()*COLORS.length)],
+            life: 1,
+            decay: 0.004 + Math.random()*0.005,
+            wobble: Math.random()*Math.PI*2,
+            wobbleSpeed: 0.05 + Math.random()*0.1,
+            shape: Math.random() < 0.5 ? 'rect' : 'circle'
+          });
+        }
+        if(!running) tick();
+      }
+
+      function tick(){
+        running = true;
+        ctx.clearRect(0,0,W,H);
+        particles = particles.filter(p => p.life > 0 && p.y < H + 30);
+        for(const p of particles){
+          p.vy += 0.16; // gravità
+          p.vx *= 0.99; // attrito aria
+          p.vy *= 0.99;
+          p.wobble += p.wobbleSpeed;
+          p.x += p.vx + Math.sin(p.wobble) * 0.8;
+          p.y += p.vy;
+          p.rot += p.vr;
+          p.life -= p.decay;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(p.life, 0);
+          ctx.fillStyle = p.color;
+          if(p.shape === 'rect'){
+            ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.w/2.5, 0, Math.PI*2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        if(particles.length > 0){
+          requestAnimationFrame(tick);
+        } else {
+          running = false;
+          ctx.clearRect(0,0,W,H);
+        }
+      }
+
+      const risultato = document.getElementById('risultato');
+      if(risultato){
+        // Caso refresh: se è già visibile, parte subito
+        if(!risultato.classList.contains('hidden')){
+          launchConfetti();
+        }
+        // Caso normale: appena app.js toglie .hidden, parte SUBITO - 0ms di ritardo
+        const obs = new MutationObserver(()=>{
+          if(!risultato.classList.contains('hidden')){
+            launchConfetti();
+          }
+        });
+        obs.observe(risultato, { attributes:true, attributeFilter:['class'] });
+      }
+
+      // Per testare: clicca sul titolo
+      document.querySelector('header h1')?.addEventListener('click', launchConfetti);
+    })();
+</script>
+</body>
+</html>
